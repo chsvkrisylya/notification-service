@@ -1,0 +1,87 @@
+server:
+  port: ${NOTIFICATION_SERVICE_PORT}
+  shutdown: graceful
+
+spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE}
+  config:
+    import: "optional:file:./.env.${spring.profiles.active}[.properties]"
+  application:
+    name: notification-service
+  cloud:
+    config:
+      enabled: false
+
+  ## Mongo Database Configuration  ###
+  data:
+    mongodb:
+      uri: mongodb://${POSTGRES_HOST}:${MONGO_PORT}/notificationServiceDB?authSource=admin
+
+  ### Mail Properties ###
+  mail:
+    host: ${MAIL_HOST}
+    port: ${MAIL_PORT}
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+  ### Kafka Configuration  ###
+  kafka:
+    bootstrap-servers: ${POSTGRES_HOST}:${KAFKA_SERVER}
+    consumer:
+      group-id: notification-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: '*'
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+eureka:
+  client:
+    enabled: true
+    service-url:
+      defaultZone: ${EUREKA_SERVER_SERVICE_URL_DEFAULTZONE}
+
+### Actuator Configuration  ###
+management:
+  info:
+    git:
+      mode: full
+    env:
+      enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+    prometheus:
+      enabled: true
+  tracing:
+    enabled: true
+    sampling:
+      probability: 1.0
+  observations:
+    key-values:
+      application: ${spring.application.name}
+
+### Notification Service Configuration ###
+notification:
+  support-email: ${NOTIFICATION_SUPPORT_MAIL}
+  mail:
+    account: ${NOTIFICATION_ACCOUNT}
+  telegram:
+    bot-token: ${TELEGRAM_BOT_TOKEN}
+    bot-username: ${TELEGRAM_BOT_USERNAME}

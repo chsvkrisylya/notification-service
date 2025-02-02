@@ -1,0 +1,131 @@
+version: '3.8'
+services:
+  notification-service:
+    build: ./
+    environment:
+      MAIL_HOST: mail-hog
+      MAIL_PORT: 1025
+      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_INITDB_DATABASE}:${MONGO_PORT}
+    depends_on:
+      - kafka
+      - mongodb
+    networks:
+      - notification-service_network
+
+  mongodb:
+    env_file:
+      - ../.env
+    image: mongo:8.0
+    container_name: mongodb
+    hostname: mongodb
+    ports:
+      - "${MONGO_PORT}:${MONGO_PORT}"
+    restart: always
+    environment:
+      MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE}
+    volumes:
+      - ./mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+      - ./mongodb-data:/data/db/
+      - ./mongodb-log:/var/log/mongodb/
+    networks:
+      - notification-service_network
+
+  mongo-express:
+    env_file:
+      - ../.env
+    image: mongo-express:latest
+    container_name: mongo-express
+    hostname: mongo-express
+    ports:
+      - "${MONGO_EXPRESS_PORT}:${MONGO_EXPRESS_PORT}"
+    restart: always
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://localhost:${MONGO_PORT}
+      ME_CONFIG_MONGODB_SERVER: ${ME_CONFIG_MONGODB_SERVER}
+      ME_CONFIG_BASICAUTH_USERNAME: ${ME_CONFIG_BASICAUTH_USERNAME}
+      ME_CONFIG_BASICAUTH_PASSWORD: ${ME_CONFIG_BASICAUTH_PASSWORD}
+    depends_on:
+      - mongodb
+    networks:
+      - notification-service_network
+
+  mail-hog:
+    env_file:
+      - ../.env
+    image: mailhog/mailhog:v1.0.1
+    container_name: mailhog
+    ports:
+      - "${MAILHOG_SMTP_PORT}:${MAILHOG_SMTP_PORT}"
+      - "${MAILHOG_HTTP_PORT}:${MAILHOG_HTTP_PORT}"
+    networks:
+      - notification-service_network
+
+  telegram-bot:
+    env_file:
+      - ../.env
+    image: telegram-bot:latest
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME}
+    networks:
+      - notification-service_network
+
+  kafka:
+    env_file:
+      - ../.env
+    image: confluentinc/cp-kafka:latest
+    restart: always
+    ports:
+      - "${KAFKA_SERVER}:${KAFKA_SERVER}"
+    environment:
+      KAFKA_BROKER_ID: ${KAFKA_BROKER_ID}
+      KAFKA_ZOOKEEPER_CONNECT: ${KAFKA_ZOOKEEPER_CONNECT}
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: ${KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR}
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: ${KAFKA_TRANSACTION_STATE_LOG_MIN_ISR}
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: ${KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR}
+      KAFKA_ADVERTISED_LISTENERS: ${KAFKA_ADVERTISED_LISTENERS}
+    depends_on:
+      - zookeeper
+    networks:
+      - notification-service_network
+
+  zookeeper:
+    env_file:
+      - ../.env
+    image: confluentinc/cp-zookeeper:latest
+    ports:
+      - "${ZOOKEEPER_CLIENT_PORT}:${ZOOKEEPER_CLIENT_PORT}"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: ${ZOOKEEPER_CLIENT_PORT}
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - notification-service_network
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - notification-service_network
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    networks:
+      - notification-service_network
+
+volumes:
+  mongodb-data:
+    driver: local
+    name: mongo-data
+  mongodb-log:
+    driver: local
+    name: mongo-log
+
+networks:
+  notification-service_network:
+    driver: bridge
+    name: notification-service_network
