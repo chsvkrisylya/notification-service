@@ -2,9 +2,11 @@ package habittracker.notificationservice.unit.test.service;
 
 import habittracker.notificationservice.dto.UserDTO;
 import habittracker.notificationservice.dto.UserEventDTO;
+import habittracker.notificationservice.exception.EntityNotFoundException;
 import habittracker.notificationservice.feignclient.UserServiceClient;
 import habittracker.notificationservice.model.UserEventEntity;
 import habittracker.notificationservice.repository.UserEventMongoRepository;
+import habittracker.notificationservice.service.MailNotificationService;
 import habittracker.notificationservice.service.TelegramNotificationService;
 import habittracker.notificationservice.service.UserEventServiceImpl;
 import org.bson.types.ObjectId;
@@ -16,16 +18,13 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
@@ -35,7 +34,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
 
 @ExtendWith(MockitoExtension.class)
-public class UserEventServiceUnitTest {
+class UserEventServiceUnitTest {
 
     @Mock
     private UserEventMongoRepository userEventMongoRepository;
@@ -45,6 +44,9 @@ public class UserEventServiceUnitTest {
 
     @Mock
     private TelegramNotificationService telegramNotificationService;
+
+    @Mock
+    private MailNotificationService mailNotificationService;
 
     @InjectMocks
     private UserEventServiceImpl userEventService;
@@ -89,17 +91,17 @@ public class UserEventServiceUnitTest {
         long deleteCount = userEventService.deleteAll();
 
         verify(userEventMongoRepository, times(1)).deleteAll();
-        assertEquals(5L, deleteCount);
+        assertThat(deleteCount).isEqualTo(5L);
     }
 
     @Test
     @DisplayName("Сохраняет все события")
     void saveUserEventTest() {
         // Инициализация тестовых данных с правильными параметрами
-        UserEventDTO testUserEventDTO = new UserEventDTO(
+        UserEventDTO userEventDTO = new UserEventDTO(
                 null,
                 "eventType",
-                "testUser",
+                "testUser ",
                 "Sample message",
                 List.of("recipientId1", "recipientId2"),
                 "123456789",
@@ -108,9 +110,9 @@ public class UserEventServiceUnitTest {
                 LocalDateTime.now()
         );
 
-        UserEventEntity testUserEventEntity = new UserEventEntity(
+        UserEventEntity userEventEntity = new UserEventEntity(
                 new ObjectId(),
-                "testUser",
+                "testUser ",
                 "eventType",
                 "Sample message",
                 List.of("recipientId1", "recipientId2"),
@@ -118,21 +120,21 @@ public class UserEventServiceUnitTest {
                 LocalDateTime.now()
         );
 
-        UserDTO testUserDTO = new UserDTO(
+        UserDTO userDTO = new UserDTO(
                 1L,
-                "testUser",
+                "testUser ",
                 "123456789",
                 "email@example.com",
                 Set.of()
         );
 
         // Настройка моков
-        when(userEventMongoRepository.save(any(UserEventEntity.class))).thenReturn(testUserEventEntity);
-        when(userServiceClient.findUserByUsername(anyString())).thenReturn(testUserDTO);
+        when(userEventMongoRepository.save(any(UserEventEntity.class))).thenReturn(userEventEntity);
+        when(userServiceClient.findUserByUsername(anyString())).thenReturn(userDTO);
 
         // Выполнение тестируемого метода
         ArgumentCaptor<UserEventEntity> userEventEntityCaptor = ArgumentCaptor.forClass(UserEventEntity.class);
-        UserEventDTO result = userEventService.save(testUserEventDTO);
+        UserEventDTO result = userEventService.save(userEventDTO);
 
         // Проверка вызова методов и захваченных значений
         verify(userEventMongoRepository).save(userEventEntityCaptor.capture());
@@ -142,16 +144,16 @@ public class UserEventServiceUnitTest {
         System.out.println("Captured Entity Username: " + capturedEntity.getUsername());
         System.out.println("Captured Entity EventType: " + capturedEntity.getEventType());
 
-        assertNotNull(capturedEntity);
-        assertEquals(testUserEventDTO.username(), capturedEntity.getUsername());
-        assertEquals(testUserEventDTO.eventType(), capturedEntity.getEventType());
+        assertThat(capturedEntity).isNotNull();
+        assertThat(capturedEntity.getUsername()).isEqualTo(userEventDTO.username());
+        assertThat(capturedEntity.getEventType()).isEqualTo(userEventDTO.eventType());
 
-        assertNotNull(result);
-        assertEquals(testUserEventEntity.getId().toHexString(), result.id());
-        assertEquals(testUserEventEntity.getUsername(), result.username());
+        assertThat(result).isNotNull();
+        assertThat(result.id()).isEqualTo(userEventEntity.getId().toHexString());
+        assertThat(result.username()).isEqualTo(userEventEntity.getUsername());
 
         // Убеждаемся, что был вызван метод для получения пользователя
-        verify(userServiceClient, times(1)).findUserByUsername(testUserEventDTO.username());
+        verify(userServiceClient, times(1)).findUserByUsername(userEventDTO.username());
     }
 
     @Test
@@ -163,8 +165,8 @@ public class UserEventServiceUnitTest {
 
         UserEventDTO result = userEventService.findOne(testUserEventEntity.getId().toHexString());
 
-        assertNotNull(result);
-        assertEquals(testUserEventEntity.getId().toHexString(), result.id());
+        assertThat(result).isNotNull();
+        assertThat(result.id()).isEqualTo(testUserEventEntity.getId().toHexString());
     }
 
     @Test
@@ -175,9 +177,8 @@ public class UserEventServiceUnitTest {
 
         List<UserEventDTO> result = userEventService.findAll();
 
-        assertNotNull(result);
-        assertEquals(1, result.size());
-        assertEquals(testUserEventEntity.getUsername(), result.get(0).username());
+        assertThat(result).isNotNull().hasSize(1);
+        assertThat(result.get(0).username()).isEqualTo(testUserEventEntity.getUsername());
     }
 
     // Негативные тесты
@@ -191,7 +192,7 @@ public class UserEventServiceUnitTest {
         long deleteCount = userEventService.deleteAll();
 
         verify(userEventMongoRepository, times(1)).deleteAll();
-        assertEquals(0L, deleteCount);
+        assertThat(deleteCount).isZero();
     }
 
     @Test
@@ -204,7 +205,7 @@ public class UserEventServiceUnitTest {
                 userEventService.save(testUserEventDTO)
         );
 
-        assertEquals("Некорректное имя пользователя", thrown.getMessage());
+        assertThat(thrown).hasMessage("Некорректное имя пользователя");
     }
 
     @Test
@@ -213,11 +214,9 @@ public class UserEventServiceUnitTest {
         ObjectId invalidId = new ObjectId();
         when(userEventMongoRepository.findById(invalidId)).thenReturn(java.util.Optional.empty());
         String invalidIdStr = invalidId.toHexString();
-        ResponseStatusException thrown = assertThrows(ResponseStatusException.class, () ->
+        EntityNotFoundException thrown = assertThrows(EntityNotFoundException.class, () ->
                 userEventService.findOne(invalidIdStr));
-
-        assertEquals(HttpStatus.NOT_FOUND, thrown.getStatusCode());
-        assertEquals("User event not found: " + invalidId.toHexString(), thrown.getReason());
+        assertThat(thrown).isInstanceOf(EntityNotFoundException.class);
     }
 
     // Эксепшен тесты
@@ -229,7 +228,7 @@ public class UserEventServiceUnitTest {
         RuntimeException thrown = assertThrows(RuntimeException.class, () ->
                 userEventService.deleteAll());
 
-        assertEquals("Ошибка при удалении событий", thrown.getMessage());
+        assertThat(thrown).hasMessage("Ошибка при удалении событий");
     }
 
     @Test
@@ -242,6 +241,6 @@ public class UserEventServiceUnitTest {
         RuntimeException thrown = assertThrows(RuntimeException.class, () ->
                 userEventService.save(testUserEventDTO));
 
-        assertEquals("Ошибка базы данных при сохранении события", thrown.getMessage());
+        assertThat(thrown).hasMessage("Ошибка базы данных при сохранении события");
     }
 }

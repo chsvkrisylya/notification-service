@@ -22,8 +22,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @ContextConfiguration(classes = NotificationServiceApplication.class)
 @Testcontainers
@@ -54,7 +53,7 @@ class MongoIntegrationTest {
         ObjectId id = new ObjectId();
         UserEventEntity event = UserEventEntity.builder()
                 .id(id)
-                .username("testUser")
+                .username("testUser ")
                 .eventType("testEvent")
                 .message("This is a test message.")
                 .createdAt(LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS))
@@ -64,16 +63,17 @@ class MongoIntegrationTest {
         userEventRepository.save(event);
 
         long count = userEventRepository.count();
-        assertEquals(1, count);
+        assertThat(count).isEqualTo(1); // AssertJ
 
         UserEventEntity savedEvent = userEventRepository.findById(id).orElse(null);
-        assertNotNull(savedEvent, "Saved event should not be null");
-        assertEquals("testUser", savedEvent.getUsername());
-        assertEquals("testEvent", savedEvent.getEventType());
-        assertEquals("This is a test message.", savedEvent.getMessage());
+
+        assertThat(savedEvent).isNotNull();
+        assertThat(savedEvent.getUsername()).isEqualTo("testUser ");
+        assertThat(savedEvent.getEventType()).isEqualTo("testEvent");
+        assertThat(savedEvent.getMessage()).isEqualTo("This is a test message.");
 
         // Логи контейнера MongoDB для диагностики
-        System.out.println(mongoDBContainer.getLogs());
+        // System.out.println(mongoDBContainer.getLogs());
     }
 
     @Test
@@ -82,7 +82,7 @@ class MongoIntegrationTest {
 
         UserEventEntity event = UserEventEntity.builder()
                 .id(id)
-                .username("testUser")
+                .username("testUser ")
                 .eventType("initialEvent")
                 .message("Initial message")
                 .createdAt(LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS))
@@ -98,12 +98,13 @@ class MongoIntegrationTest {
         userEventRepository.save(event);
 
         UserEventEntity updatedEvent = userEventRepository.findById(id).orElse(null);
-        assertNotNull(updatedEvent, "Updated event should not be null");
-        assertEquals("updatedEvent", updatedEvent.getEventType());
-        assertEquals("Updated message", updatedEvent.getMessage());
+
+        assertThat(updatedEvent).isNotNull();
+        assertThat(updatedEvent.getEventType()).isEqualTo("updatedEvent");
+        assertThat(updatedEvent.getMessage()).isEqualTo("Updated message");
 
         // Логи контейнера MongoDB для диагностики
-        System.out.println(mongoDBContainer.getLogs());
+        // System.out.println(mongoDBContainer.getLogs());
     }
 
     @Test
@@ -112,7 +113,7 @@ class MongoIntegrationTest {
 
         UserEventEntity event = UserEventEntity.builder()
                 .id(id)
-                .username("testUser")
+                .username("testUser ")
                 .eventType("initialEvent")
                 .message("Initial message")
                 .createdAt(LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS))
@@ -121,10 +122,11 @@ class MongoIntegrationTest {
 
         userEventRepository.save(event);
         userEventRepository.deleteById(id);
-        assertEquals(0, userEventRepository.count());
+
+        assertThat(userEventRepository.count()).isZero();
 
         // Логи контейнера MongoDB для диагностики
-        System.out.println(mongoDBContainer.getLogs());
+        // System.out.println(mongoDBContainer.getLogs());
     }
 
     @Test
@@ -151,10 +153,11 @@ class MongoIntegrationTest {
         userEventRepository.save(event2);
 
         List<UserEventEntity> events = userEventRepository.findAll();
-        assertEquals(2, events.size());
+
+        assertThat(events).hasSize(2);
 
         // Логи контейнера MongoDB для диагностики
-        System.out.println(mongoDBContainer.getLogs());
+        // System.out.println(mongoDBContainer.getLogs());
     }
 
     @Test
@@ -181,9 +184,10 @@ class MongoIntegrationTest {
         userEventRepository.save(event2);
 
         userEventRepository.deleteAll();
-        assertEquals(0, userEventRepository.count());
+
+        assertThat(userEventRepository.count()).isZero();
 
         // Логи контейнера MongoDB для диагностики
-        System.out.println(mongoDBContainer.getLogs());
+        // System.out.println(mongoDBContainer.getLogs());
     }
 }

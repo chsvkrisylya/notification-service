@@ -23,8 +23,10 @@ import java.time.Duration;
 import java.util.Collections;
 import java.util.Properties;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 @Testcontainers
 @ExtendWith(TestcontainersExtension.class)
@@ -40,7 +42,7 @@ class KafkaIntegrationTest {
         createTopic("test-topic");
 
         // Задержка для инициализации Kafka
-        Thread.sleep(5000);
+        await().atMost(5, TimeUnit.SECONDS);
 
         Properties producerProperties = new Properties();
         producerProperties.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaContainer.getBootstrapServers());
@@ -61,11 +63,11 @@ class KafkaIntegrationTest {
 
         try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(consumerProps)) {
             consumer.subscribe(Collections.singletonList("test-topic"));
-            ConsumerRecord<String, String> record =
+            ConsumerRecord<String, String> consumerRecord =
                     consumer.poll(Duration.ofSeconds(10)).iterator().next();
 
-            assertEquals("test-key", record.key());
-            assertEquals("test-value", record.value());
+            assertThat(consumerRecord.key()).isEqualTo("test-key");
+            assertThat(consumerRecord.value()).isEqualTo("test-value");
         }
     }
 

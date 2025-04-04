@@ -1,6 +1,7 @@
 package habittracker.notificationservice;
 
 import io.github.cdimascio.dotenv.Dotenv;
+import lombok.Generated;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
@@ -11,6 +12,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 @ConfigurationPropertiesScan
 public class NotificationServiceApplication {
 
+    @Generated
     public static void main(String[] args) {
         Dotenv dotenv = Dotenv.configure()
                 .filename(".env.local")

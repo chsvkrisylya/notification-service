@@ -23,7 +23,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -35,7 +34,6 @@ public class UserEventController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserEventController.class);
     private final UserEventService userEventService;
-    private final TelegramNotificationService telegramNotificationService;
     private final MailNotificationService mailNotificationService;
 
     @Autowired
@@ -43,7 +41,6 @@ public class UserEventController {
                                TelegramNotificationService telegramNotificationService,
                                MailNotificationService mailNotificationService) {
         this.userEventService = userEventService;
-        this.telegramNotificationService = telegramNotificationService;
         this.mailNotificationService = mailNotificationService;
     }
 
@@ -56,18 +53,6 @@ public class UserEventController {
     public ResponseEntity<UserEventDTO> postUserEvent(@RequestBody UserEventDTO userEventDTO) {
         LOGGER.info("POST /userEvent {}", userEventDTO.username());
         UserEventDTO savedUserEvent = userEventService.save(userEventDTO);
-
-        try {
-            telegramNotificationService.sendUserCreatedNotification(savedUserEvent);
-            mailNotificationService.sendUserCreatedNotification(savedUserEvent);
-        } catch (TelegramApiException e) {
-            LOGGER.error("Failed to send Telegram notification: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        } catch (Exception e) {
-            LOGGER.error("Failed to send Mail notification: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
-
         return ResponseEntity.status(HttpStatus.CREATED).body(savedUserEvent);
     }
 
@@ -88,12 +73,8 @@ public class UserEventController {
     })
     public ResponseEntity<UserEventDTO> getUserEventDTO(@PathVariable("id") String id) {
         LOGGER.info("GET /userEvent/{}", id);
-        try {
-            UserEventDTO userEvent = userEventService.findOne(id);
-            return ResponseEntity.ok(userEvent);
-        } catch (EntityNotFoundException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
-        }
+        UserEventDTO userEvent = userEventService.findOne(id);
+        return ResponseEntity.ok(userEvent);
     }
 
     @DeleteMapping("/userEvents")
