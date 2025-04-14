@@ -36,22 +36,45 @@ public class UserEventServiceImpl implements UserEventService {
     @Override
     public UserEventDTO save(UserEventDTO userEventDTO) {
         LOGGER.info("Saving user event for username: {}", userEventDTO.username());
+
+        // 1. Получаем пользователя
         UserDTO userDTO = getUser(userEventDTO.username());
+
+        // 2. Сохраняем событие в базу данных
         UserEventEntity userEventEntity = userEventMongoRepository.save(userEventDTO.toUserEventEntity());
         LOGGER.info("User event saved with id: {}", userEventEntity.getId());
 
+        // 3. Отправляем уведомления (Telegram и почта)
         try {
-            telegramNotificationService.sendUserCreatedNotification(userEventDTO);
-            mailNotificationService.sendUserCreatedNotification(userEventDTO);
-        } catch (TelegramApiException e) {
-            LOGGER.error("Failed to send Telegram notification: {}", e.getMessage());
-            throw  new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Failed to send Telegram notification");
+            // Отправка уведомления в Telegram
+            if (telegramNotificationService != null) {
+                try {
+                    telegramNotificationService.sendUserCreatedNotification(userEventDTO);
+                    LOGGER.info("Telegram notification sent successfully.");
+                } catch (TelegramApiException e) {
+                    LOGGER.error("Failed to send Telegram notification: {}", e.getMessage());
+                    // Логируем ошибку, но не прерываем выполнение
+                }
+            }
+
+            // Отправка уведомления по почте
+            if (mailNotificationService != null) {
+                try {
+                    mailNotificationService.sendUserCreatedNotification(userEventDTO);
+                    LOGGER.info("Mail notification sent successfully.");
+                } catch (Exception e) {
+                    LOGGER.error("Failed to send Mail notification: {}", e.getMessage());
+                    // Логируем ошибку, но не прерываем выполнение
+                }
+            }
+
         } catch (Exception e) {
-            LOGGER.error("Failed to send Mail notification: {}", e.getMessage());
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to send Mail notification");
+            // Если произошла какая-либо другая ошибка, выбрасываем исключение
+            LOGGER.error("Unexpected error while sending notifications: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to process notifications", e);
         }
 
+        // 4. Возвращаем DTO на основе сохраненной сущности
         return UserEventDTO.fromEntity(userEventEntity, userDTO);
     }
 
