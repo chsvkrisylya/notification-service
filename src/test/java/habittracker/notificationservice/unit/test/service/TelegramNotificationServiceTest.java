@@ -18,7 +18,7 @@ import static org.mockito.Mockito.doThrow;
 
 import java.util.List;
 
-public class TelegramNotificationServiceTest {
+class TelegramNotificationServiceTest {
 
     @Mock
     private MyTelegramBot myTelegramBot;
@@ -32,7 +32,7 @@ public class TelegramNotificationServiceTest {
     }
 
     @Test
-    public void testSendUserCreatedNotificationWithDTO() throws TelegramApiException {
+    void testSendUserCreatedNotificationWithDTO() throws TelegramApiException {
         UserEventDTO event = new UserEventDTO("id", "newUserCreated", "username", "Test message",
                 List.of("1"), "1234567890", "email@example.com", null, null);
         telegramNotificationService.sendUserCreatedNotification(event);
@@ -41,7 +41,7 @@ public class TelegramNotificationServiceTest {
     }
 
     @Test
-    public void testSendNotificationThrowsException() throws TelegramApiException {
+    void testSendNotificationThrowsException() throws TelegramApiException {
         doThrow(new TelegramApiException("API Error")).when(myTelegramBot).execute(any(SendMessage.class));
 
         UserEventDTO event = new UserEventDTO("id", "newUserCreated", "username", "Test message",
@@ -54,35 +54,35 @@ public class TelegramNotificationServiceTest {
     }
 
     @Test
-    public void testOnTaskAssigned() throws TelegramApiException {
+    void testOnTaskAssigned() throws TelegramApiException {
         telegramNotificationService.sendNotification("Task assigned", "chatId");
 
         verify(myTelegramBot, times(1)).execute(any(SendMessage.class));
     }
 
     @Test
-    public void testOnStatusUpdated() throws TelegramApiException {
+    void testOnStatusUpdated() throws TelegramApiException {
         telegramNotificationService.sendNotification("Status updated", "chatId");
 
         verify(myTelegramBot, times(1)).execute(any(SendMessage.class));
     }
 
     @Test
-    public void testSendDailyReport() throws TelegramApiException {
+    void testSendDailyReport() throws TelegramApiException {
         telegramNotificationService.sendNotification("Daily report", "default_chat_id");
 
         verify(myTelegramBot, times(1)).execute(any(SendMessage.class));
     }
 
     @Test
-    public void testSendWeeklyReport() throws TelegramApiException {
+    void testSendWeeklyReport() throws TelegramApiException {
         telegramNotificationService.sendNotification("Weekly report", "default_chat_id");
 
         verify(myTelegramBot, times(1)).execute(any(SendMessage.class));
     }
 
     @Test
-    public void testSendCustomNotification() throws TelegramApiException {
+    void testSendCustomNotification() throws TelegramApiException {
         telegramNotificationService.sendNotification("Custom message", "chatId");
 
         verify(myTelegramBot, times(1)).execute(any(SendMessage.class));

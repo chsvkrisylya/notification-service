@@ -9,6 +9,9 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 @Service
 public class MailNotificationService {
     private static final Logger LOGGER = LoggerFactory.getLogger(MailNotificationService.class);
@@ -79,6 +82,19 @@ public class MailNotificationService {
 //    }
 
     private void sendEmail(String recipient, String subject, String content) {
+        //Добавил проверку, чтобы выкидывало нужный Exception
+        if (recipient == null || recipient.isEmpty()) {
+            throw new IllegalArgumentException("To address must not be null or empty");
+        }
+
+        //Добавил регекс для email, чтобы считывать невалидный email
+        String emailRegex = "^[A-Za-z0-9+_.-]+@(.+)$";
+        Pattern pattern = Pattern.compile(emailRegex);
+        Matcher matcher = pattern.matcher(recipient);
+        if (!matcher.matches()) {
+            throw new IllegalArgumentException("Invalid email address: " + recipient);
+        }
+
         try {
             MimeMessage mimeMessage = emailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "utf-8");

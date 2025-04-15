@@ -93,6 +93,8 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
     testImplementation 'org.mockito:mockito-core:5.5.0'
     testImplementation 'org.mockito:mockito-junit-jupiter:5.5.0'
+    testImplementation 'com.squareup.okhttp3:okhttp:4.10.0'
+    testImplementation 'com.squareup.okhttp3:okhttp:4.10.0'
 
     // Основные зависимости для всех модулей
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.1.0'

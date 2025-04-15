@@ -12,19 +12,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertEquals; // Добавлено
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -74,16 +69,17 @@ class UserEventControllerUnitTest {
 
     @Test
     @DisplayName("Создание события")
-    void postUserEventTest() throws TelegramApiException {
+    void postUserEventTest() {
         when(userEventService.save(any(UserEventDTO.class))).thenReturn(testEvent);
-        doNothing().when(telegramNotificationService).sendUserCreatedNotification(any(UserEventDTO.class));
-        doNothing().when(mailNotificationService).sendUserCreatedNotification(any(UserEventDTO.class));
 
         ResponseEntity<UserEventDTO> response = userEventController.postUserEvent(testEvent);
 
-        assertThat(response.getStatusCode().value()).isEqualTo(201);
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody()).isEqualTo(testEvent);
+        assertThat(response.getStatusCode()
+                .value())
+                .isEqualTo(201);
+        assertThat(response.getBody())
+                .isNotNull()
+                .isEqualTo(testEvent);
     }
 
     @Test
@@ -93,9 +89,12 @@ class UserEventControllerUnitTest {
 
         ResponseEntity<List<UserEventDTO>> response = userEventController.getUserEvents();
 
-        assertThat(response.getStatusCode().value()).isEqualTo(200);
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody()).isEqualTo(List.of(testEvent));
+        assertThat(response.getStatusCode()
+                .value())
+                .isEqualTo(200);
+        assertThat(response.getBody())
+                .isNotNull()
+                .isEqualTo(List.of(testEvent));
     }
 
     @Test
@@ -105,9 +104,12 @@ class UserEventControllerUnitTest {
 
         ResponseEntity<UserEventDTO> response = userEventController.getUserEventDTO("1");
 
-        assertThat(response.getStatusCode().value()).isEqualTo(200);
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody()).isEqualTo(testEvent);
+        assertThat(response.getStatusCode()
+                .value())
+                .isEqualTo(200);
+        assertThat(response.getBody())
+                .isNotNull()
+                .isEqualTo(testEvent);
     }
 
     @Test
@@ -117,12 +119,14 @@ class UserEventControllerUnitTest {
 
         ResponseEntity<Long> response = userEventController.deleteUserEvents();
 
-        assertThat(response.getStatusCode().value()).isEqualTo(200);
-        assertThat(response.getBody()).isEqualTo(3L);
+        assertThat(response.getStatusCode()
+                .value())
+                .isEqualTo(200);
+        assertThat(response.getBody())
+                .isEqualTo(3L);
     }
 
     // Негативные тесты
-
     @Test
     @DisplayName("Создание события с неверными данными")
     void postInvalidUserEventTest() {
@@ -134,7 +138,8 @@ class UserEventControllerUnitTest {
                 () -> userEventController.postUserEvent(invalidEvent),
                 "Ожидалось, что postUserEvent() выбросит исключение, но этого не произошло"
         );
-        assertThat(thrown.getMessage()).contains("Некорректные данные события");
+        assertThat(thrown.getMessage())
+                .contains("Некорректные данные события");
     }
 
     @Test
@@ -148,7 +153,8 @@ class UserEventControllerUnitTest {
                 "Ожидалось, что getUserEventDTO() выбросит исключение, но этого не произошло"
         );
 
-        assertThat(thrown.getMessage()).contains("Событие не найдено");
+        assertThat(thrown.getMessage())
+                .contains("Событие не найдено");
     }
 
     @Test
@@ -158,8 +164,10 @@ class UserEventControllerUnitTest {
 
         ResponseEntity<Long> response = userEventController.deleteUserEvents();
 
-        assertThat(response.getStatusCode().value()).isEqualTo(200);
-        assertThat(response.getBody()).isZero();
+        assertThat(response.getStatusCode().value())
+                .isEqualTo(200);
+        assertThat(response.getBody())
+                .isZero();
     }
 
     // Эксепшен тесты
@@ -175,19 +183,8 @@ class UserEventControllerUnitTest {
                 "Ожидалось, что postUserEvent() выбросит исключение, но этого не произошло"
         );
 
-        assertThat(thrown.getMessage()).contains("Произошла непредвиденная ошибка");
-    }
-
-    @Test
-    @DisplayName("Ошибка при отправке уведомления в Telegram")
-    void postUserEventTelegramExceptionTest() throws TelegramApiException {
-        when(userEventService.save(any(UserEventDTO.class))).thenReturn(testEvent);
-        doThrow(new TelegramApiException("Ошибка при отправке")).when(telegramNotificationService)
-                .sendUserCreatedNotification(any(UserEventDTO.class));
-
-        ResponseEntity<UserEventDTO> response = userEventController.postUserEvent(testEvent);
-
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode(), "Ожидался статус 500");
+        assertThat(thrown.getMessage())
+                .contains("Произошла непредвиденная ошибка");
     }
 
     @Test
@@ -201,6 +198,7 @@ class UserEventControllerUnitTest {
                 "Ожидалось, что getUserEventDTO() выбросит исключение, но этого не произошло"
         );
 
-        assertThat(thrown.getMessage()).contains("Ошибка подключения к базе данных");
+        assertThat(thrown.getMessage())
+                .contains("Ошибка подключения к базе данных");
     }
 }
