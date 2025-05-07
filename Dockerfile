@@ -4,6 +4,7 @@ FROM openjdk:21
 # Создаем рабочую директорию в контейнере
 WORKDIR /app
 # Копируем jar-файл микросервиса в контейнер
-COPY build/libs/notification-service-0.0.1-SNAPSHOT.jar /app/notification-service.jar
+COPY build/libs/notification-service.jar /app/notification-service.jar
+COPY .env.local /app/.env.local
 # Указываем команду для запуска микросервиса
-ENTRYPOINT ["java", "-jar", "/app/notification-service.jar"]
+ENTRYPOINT ["java", "-Djava.security.egd=file:/dev/./urandom", "-jar", "/app/notification-service.jar"]
