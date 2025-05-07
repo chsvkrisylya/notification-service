@@ -75,7 +75,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-mongodb:3.3.4'
 
     // Telegram bot
-    implementation 'org.telegram:telegrambots-spring-boot-starter:6.8.0'
+    implementation 'org.telegram:telegrambots:6.5.0'
 
     // Prometheus
     implementation 'io.micrometer:micrometer-registry-prometheus'
@@ -116,6 +116,10 @@ bootJar {
     archiveFileName = 'notification-service.jar'
 }
 
+jar {
+    enabled = false // Отключаем создание plain JAR
+}
+
 tasks.named("assemble") {
     dependsOn bootJar
 }
@@ -128,7 +132,7 @@ tasks.withType(JavaCompile) {
 
 springBoot {
     buildInfo()
-    mainClass = 'habittracker.userservice.NotificationServiceApplication'
+    mainClass = 'habittracker.notificationservice.NotificationServiceApplication'
 }
 
 tasks.named('test') {
@@ -208,7 +212,7 @@ sonar {
 // Конфигурация Checkstyle
 checkstyle {
     toolVersion = checkstyleVersion
-    configFile = file("${rootProject.projectDir}/config/checkstyle/checkstyle.xml")
+    configFile = file("config/checkstyle/checkstyle.xml")
 }
 
 // Зависимость задачи проверки от верификации покрытия
@@ -248,6 +252,31 @@ tasks.withType(Test).configureEach {
 //возможность включать параллельную выполнение джобы в ci/cd адаптивно подстраиваясь к числу процессоров системы
 tasks.withType(Test) {
     maxParallelForks = Runtime.runtime.availableProcessors()
+}
+
+test {
+    // Определяем, какой .env файл использовать через переменную окружения ENV (по умолчанию test)
+    def envFile = System.getenv('ENV') ?: 'test'
+    def dotenvFilePath = ".env.${envFile}"
+
+    doFirst {
+        // Проверяем, существует ли файл
+        def file = new File(dotenvFilePath)
+        if (!file.exists()) {
+            throw new GradleException("Environment file ${dotenvFilePath} not found")
+        }
+
+        // Читаем файл .env
+        file.readLines().each { line ->
+            // Пропускаем пустые строки и комментарии
+            if (line.trim() && !line.startsWith('#')) {
+                def (key, value) = line.split('=', 2)
+                // Добавляем переменную в окружение тестов
+                environment key.trim(), value.trim()
+            }
+        }
+    }
+    useJUnitPlatform()
 }
 
 // ---------------------------------------------------------------------
@@ -303,7 +332,7 @@ tasks.register('downloadWaitForIt') {
 tasks.register('checkAllCheckstyles') {
     description = 'Runs all Checkstyle tasks for main and test sources.'
     group = 'verification'
-    dependsOn subprojects.collect { it.tasks.findByName('checkstyleMain') }
-    dependsOn subprojects.collect { it.tasks.findByName('checkstyleTest') }
+    dependsOn subprojects.collect { it.tasks.findByName('checkstyleMain') }.findAll { it != null }
+    dependsOn subprojects.collect { it.tasks.findByName('checkstyleTest') }.findAll { it != null }
 }
 
