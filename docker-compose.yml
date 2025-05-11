@@ -2,7 +2,10 @@ services:
 
   notification-service:
     build: .
+    env_file:
+      - .env.dev
     environment:
+      SPRING_PROFILES_ACTIVE: dev
       MAIL_HOST: mail-hog
       MAIL_PORT: 1025
       SPRING_DATA_MONGODB_URI: mongodb://mongodb:${MONGO_PORT}/${MONGO_INITDB_DATABASE}
